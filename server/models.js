@@ -16,6 +16,7 @@ const tradeSchema = new Schema({
   market:{type:String,default:'Forex'},
   direction:{type:String,enum:['long','short'],default:'long'},
   timeframe:{type:String,default:'15m'},
+  tradeTime:{type:String,default:''},
   session:{type:String,default:''},
   strategy:{type:String,default:'',index:true},
   confirmations:[{type:String}],
