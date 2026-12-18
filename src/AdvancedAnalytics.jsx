@@ -13,7 +13,7 @@ function metrics(rows){
 }
 function groups(rows,keyFn){
  const map=new Map();
- rows.forEach(t=>{const key=keyFn(t);if(!key)return;if(!map.has(key))map.set(key,[]);map.get(key).push(t)});
+ rows.forEach(t=>{const value=keyFn(t);const keys=Array.isArray(value)?value:[value];keys.forEach(key=>{if(!key)return;if(!map.has(key))map.set(key,[]);map.get(key).push(t)})});
  return [...map.entries()].map(([name,items])=>({name,...metrics(items)})).sort((a,b)=>b.net-a.net);
 }
 function Stat({label,value,detail,icon:Icon,tone='orange'}){
