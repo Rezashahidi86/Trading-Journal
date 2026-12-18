@@ -15,6 +15,8 @@ fs.mkdirSync(uploadDir,{recursive:true});
 app.use(cors({origin:process.env.CLIENT_ORIGIN||'http://localhost:5173'}));
 app.use(express.json({limit:'2mb'}));
 app.use('/uploads',express.static(uploadDir));
+const distDir=path.resolve(__dirname,'../dist');
+if(fs.existsSync(distDir)){app.use(express.static(distDir));app.get('*',(req,res,next)=>req.path.startsWith('/api/')?next():res.sendFile(path.join(distDir,'index.html')));}
 const storage=multer.diskStorage({destination:uploadDir,filename:(_req,file,cb)=>cb(null,Date.now()+'-'+Math.random().toString(36).slice(2)+path.extname(file.originalname).toLowerCase())});
 const upload=multer({storage,limits:{fileSize:Number(process.env.MAX_UPLOAD_MB||8)*1024*1024},fileFilter:(_req,file,cb)=>cb(null,['image/png','image/jpeg','image/webp'].includes(file.mimetype))});
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
