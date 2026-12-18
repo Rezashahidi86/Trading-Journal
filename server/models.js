@@ -19,6 +19,7 @@ const tradeSchema = new Schema({
   session:{type:String,default:''},
   strategy:{type:String,default:'',index:true},
   confirmations:[{type:String}],
+  mistakes:[{type:String}],
   conditions:[{type:String}],
   mood:{type:String,default:''},
   confidence:{type:Number,min:1,max:10,default:5},
