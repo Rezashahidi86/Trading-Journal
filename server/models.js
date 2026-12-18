@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const { Schema, model } = mongoose;
 const setupSchema = new Schema({
   name:{type:String,required:true,trim:true},
-  category:{type:String,enum:['strategy','confirmation','condition','mood','session'],required:true},
+  category:{type:String,enum:['strategy','confirmation','condition','mood','session','mistake'],required:true},
   description:{type:String,default:''},
   color:{type:String,default:'#f97316'},
   active:{type:Boolean,default:true}
