@@ -7,7 +7,7 @@ const Panel=({title,sub,icon:Icon,children})=><section className="panel min-w-0 
 const Field=({label,value,onChange,step='any'})=><label className="block space-y-2"><span className="text-xs font-semibold text-zinc-400">{label}</span><input className="field" type="number" min="0" step={step} value={value} onChange={e=>onChange(e.target.value)}/></label>;
 
 export default function TradingTools({trades=[],setups=[]}){
- const [balance,setBalance]=useState('1000'),[risk,setRisk]=useState('1'),[leverage,setLeverage]=useState('10'),[entry,setEntry]=useState('1.0850'),[stop,setStop]=useState('1.0800'),[direction,setDirection]=useState('long'),[maintenanceRate,setMaintenanceRate]=useState('0.5'),[profitTreatment,setProfitTreatment]=useState('keep'),[profitToMargin,setProfitToMargin]=useState('0');
+ const [balance,setBalance]=useState('1000'),[risk,setRisk]=useState('1'),[leverage,setLeverage]=useState('10'),[entry,setEntry]=useState('1.0850'),[stop,setStop]=useState('1.0800'),[direction,setDirection]=useState('long'),[maintenanceRate,setMaintenanceRate]=useState('0.5'),[profitTreatment,setProfitTreatment]=useState('keep'),[profitToMargin,setProfitToMargin]=useState('0'),[recoveryLeverage,setRecoveryLeverage]=useState('8'),[recoveryTargetProfit,setRecoveryTargetProfit]=useState('2000');
  const confirmations=useMemo(()=>setups.filter(s=>s.category==='confirmation'&&s.active!==false),[setups]);
  const entryPrice=Number(entry),stopPrice=Number(stop),lev=Number(leverage);
  const distance=Math.abs(entryPrice-stopPrice);
@@ -93,8 +93,8 @@ export default function TradingTools({trades=[],setups=[]}){
     <div className="mt-3 text-[10px] leading-5 text-zinc-600">درصدهای برداشت شما ۳۵٪ + ۴۰٪ + ۲۰٪ است؛ پس از سه مرحله، ۵٪ از حجم اولیه باز می‌ماند. لوریج مؤثر حساب با سودهای نگه‌داشته‌شده یا برداشت‌شده فرق می‌کند؛ لوریج تنظیم‌شده صرافی با بستن بخشی از پوزیشن عوض نمی‌شود. لیکوییدیشن با مدل ساده قرارداد خطی و مارجین ایزوله، بر اساس نرخ نگهداری واردشده تخمین زده می‌شود؛ کارمزد، funding، tier مارجین، حالت کراس و قوانین بروکر می‌توانند قیمت واقعی را تغییر دهند. مبلغ‌ها با فرض حساب دلاری و قبل از هزینه‌ها هستند.</div>
    </div>
   </Panel>
-  <Panel title="پلن برداشت RR2 و ادامه تا RR4" sub="مدل فرضی موردنظر تو: برداشت ۳۵٪ از کل موجودی در RR2، باقی ماندن ۶۵٪ مارجین و محاسبه حجم اسمی جدید با لوریج انتخابی." icon={TrendingUp}>
-   <div className="mb-4 rounded-xl border border-orange-500/15 bg-orange-500/[.04] p-3 text-[11px] leading-6 text-zinc-400">این بخش دقیقاً سناریوی مدنظر تو را شبیه‌سازی می‌کند: در RR2، ۳۵٪ از مجموع مارجین اولیه و سود مرحله اول خارج می‌شود؛ سپس فرض می‌کنیم با تغییر لوریج، حجم اسمی پوزیشن باقی‌مانده نیز متناسب با آن دوباره تنظیم می‌شود. این افزایش حجم با تغییر ساده اهرم در همه صرافی‌ها خودکار اتفاق نمی‌افتد.</div>
+  <Panel title="پلن برداشت RR2 و ادامه تا RR4" sub="سناریوی برداشت در RR2 و تنظیم مجدد حجم فرضی با مارجین باقی‌مانده و لوریج جدید برای ادامه تا RR4." icon={TrendingUp}>
+   <div className="mb-4 rounded-xl border border-orange-500/15 bg-orange-500/[.04] p-3 text-[11px] leading-6 text-zinc-400">سناریو: در RR2، مقدار ۳۵٪ از مجموع مارجین اولیه و سود مرحله اول (در مثال ۱۴۰۰ دلار) خارج می‌شود. از مارجین اولیه، ۶۵٪ باقی می‌ماند (در مثال ۱۳۰۰ دلار). سپس ابزار، حجم اسمی فرضی را برابر مارجین باقی‌مانده × لوریج جدید می‌گیرد و سود حرکت RR2 تا RR4 را محاسبه می‌کند. تغییر اهرم به‌تنهایی در صرافی‌ها حجم قرارداد را زیاد نمی‌کند؛ این مدل فرض می‌کند حجم پوزیشن نیز جداگانه تنظیم/افزوده می‌شود.</div>
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><div className="text-[10px] text-zinc-500">سود اولیه در RR2</div><strong className="mt-2 block text-xl text-emerald-400" dir="ltr">{valid?'+'+fmt(riskCash*2):'—'}</strong></div>
     <div className="rounded-xl border border-orange-500/20 bg-orange-500/[.05] p-3"><div className="text-[10px] text-orange-300">برداشت نقدی در RR2 (۳۵٪)</div><strong className="mt-2 block text-xl text-orange-300" dir="ltr">{valid?fmt(rr2WithdrawAmount):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">شامل مارجین آزادشده + سود قطعی</span></div>
@@ -103,17 +103,17 @@ export default function TradingTools({trades=[],setups=[]}){
    </div>
    <div className="mt-4 grid gap-4 sm:grid-cols-2">
     <Field label="لوریج جدید بعد از RR2" value={recoveryLeverage} onChange={setRecoveryLeverage} step="0.1"/>
-    <Field label="سود هدف از RR2 تا RR4" value={recoveryTargetProfit} onChange={setRecoveryTargetProfit} step="1"/>
+    <Field label="سود هدف فقط از RR2 تا RR4" value={recoveryTargetProfit} onChange={setRecoveryTargetProfit} step="1"/>
    </div>
    <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
     <div className="rounded-xl border border-orange-500/20 bg-orange-500/[.05] p-4"><div className="text-xs text-orange-300">حجم اسمی فرضی پس از تنظیم مجدد</div><strong className="mt-2 block text-2xl text-orange-300" dir="ltr">{valid&&recoveryLev>0?fmt(recoveryNotional):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">مارجین باقی‌مانده × لوریج جدید</span></div>
     <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[.04] p-4"><div className="text-xs text-emerald-300">سود محاسباتی از RR2 تا RR4</div><strong className="mt-2 block text-2xl text-emerald-400" dir="ltr">{valid&&recoveryLev>0?'+'+fmt(recoveryProfit):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">فقط سود مرحله دوم</span></div>
-    <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-4"><div className="text-xs text-zinc-400">سود کل دو مرحله، بدون برداشت قبلی</div><strong className="mt-2 block text-2xl" dir="ltr">{valid&&recoveryLev>0?'+'+fmt(recoveryTotalProfit):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">سود تحقق‌یافته RR2 + سود مرحله دوم</span></div>
+    <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-4"><div className="text-xs text-zinc-400">سود قطعی بخش بسته‌شده + سود مرحله دوم</div><strong className="mt-2 block text-2xl" dir="ltr">{valid&&recoveryLev>0?'+'+fmt(recoveryTotalProfit):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">سود تحقق‌یافته RR2 + سود مرحله دوم</span></div>
    </div>
    <div className="mt-4 rounded-xl border border-white/[.06] bg-black/10 p-4">
     <div className="text-xs text-zinc-400">لوریج لازم برای رسیدن به سود هدف انتخابی</div>
     <strong className="mt-2 block text-2xl font-black text-orange-300" dir="ltr">{valid&&recoveryRequiredLeverage>0?fmt(recoveryRequiredLeverage)+'x':'—'}</strong>
-    <p className="mt-2 text-[10px] leading-5 text-zinc-500">با فرض اینکه حجم اسمی جدید برابر مارجین باقی‌مانده ضربدر لوریج جدید شود. در مثال ۲۰۰۰ دلار مارجین، ریسک ۱٪ و فاصله استاپ ۱۰٪، مارجین محاسباتی اولیه ۲۰۰۰ دلار نیست مگر ورودی‌ها طوری تنظیم شوند که همین مقدار حاصل شود.</p>
+    <p className="mt-2 text-[10px] leading-5 text-zinc-500">مثال: با مارجین اولیه ۲۰۰۰ دلار، ریسک ۱۰۰۰ دلار، ورود ۱۰۰۰ و استاپ ۹۰۰، مارجین باقی‌مانده ۱۳۰۰ دلار است. با لوریج ۸، حجم اسمی فرضی ۱۰۴۰۰ دلار می‌شود و حرکت ۲۰٪ از ورود تا فاصله RR2→RR4، طبق این مدل حدود ۲۰۸۰ دلار سود می‌دهد. برای سود هدف ۲۰۰۰ دلار، لوریج محاسباتی حدود ۷٫۶۹۲ برابر است. این مدل ساده است و اجرای واقعی به نوع قرارداد، قیمت مبنای نُشنال و امکان افزایش حجم در صرافی بستگی دارد.</p>
    </div>
   </Panel>
   <Panel title="Setup Score و کیفیت تأییدیه‌ها" sub="امتیاز هر معامله از نسبت تأییدیه‌های انتخاب‌شده به کل تأییدیه‌های فعال فعلی محاسبه می‌شود." icon={Target}>
