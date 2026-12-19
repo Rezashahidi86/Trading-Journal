@@ -28,6 +28,15 @@ export default function TradingTools({trades=[],setups=[]}){
   const cumulativeProfit=targetPlan.slice(0,index+1).reduce((sum,p)=>sum+riskCash*p.rr*p.close/100,0);
   const remainingFraction=Math.max(0,1-closedPercent/100);const remainingNotional=notionalSize*remainingFraction;const remainingMargin=marginRequired*remainingFraction;const addedMargin=cumulativeProfit*Number(profitToMargin)/100;const isolatedMargin=remainingMargin+addedMargin;const maintenance=Number(maintenanceRate)/100;const liquidationRatio=remainingNotional>0?isolatedMargin/remainingNotional:0;const liquidationPrice=direction==='long'?entryPrice*(1-liquidationRatio+maintenance):entryPrice*(1+liquidationRatio-maintenance);const markPrice=targetPrice;const remainingMarkNotional=remainingNotional*(markPrice/entryPrice);const liquidationDistance=markPrice>0?(direction==='long'?(markPrice-liquidationPrice)/markPrice*100:(liquidationPrice-markPrice)/markPrice*100):0;const remainingStopLoss=riskCash*remainingFraction;const floatingProfit=riskCash*x.rr*remainingFraction;const totalProfitAtTarget=cumulativeProfit+floatingProfit;const netIfStop=cumulativeProfit-remainingStopLoss;const accountEquity=Number(balance)+(profitTreatment==='keep'?cumulativeProfit:0);const effectiveAccountLeverage=accountEquity>0?remainingMarkNotional/accountEquity:0;const effectiveIsolatedLeverage=isolatedMargin>0?remainingMarkNotional/isolatedMargin:0;return {...x,targetPrice,targetDistancePercent:stopPercent*x.rr,trancheMargin,trancheProfit,trancheTotal:trancheMargin+trancheProfit,cumulativeClose:closedPercent,cumulativeMargin,cumulativeProfit,cumulativeTotal:cumulativeMargin+cumulativeProfit,remainingFraction,remainingNotional,remainingMarkNotional,remainingMargin,addedMargin,isolatedMargin,liquidationPrice,liquidationDistance,remainingStopLoss,floatingProfit,totalProfitAtTarget,netIfStop,effectiveAccountLeverage,effectiveIsolatedLeverage,accountEquity};
  });
+ const rr2Stage=targets.find(t=>t.rr===2);
+ const rr2WithdrawAmount=marginRequired*0.35+riskCash*2*0.35;
+ const rr2RemainingMargin=marginRequired*0.65;
+ const recoveryLev=Number(recoveryLeverage);
+ const recoveryNotional=rr2RemainingMargin*recoveryLev;
+ const rr2ToRr4Move=distance*2;
+ const recoveryProfit=entryPrice>0?recoveryNotional*(rr2ToRr4Move/entryPrice):0;
+ const recoveryTotalProfit=riskCash*2*0.35+recoveryProfit;
+ const recoveryRequiredLeverage=rr2RemainingMargin>0&&entryPrice>0&&rr2ToRr4Move>0?Number(recoveryTargetProfit)/(rr2RemainingMargin*(rr2ToRr4Move/entryPrice)):0;
  const data=useMemo(()=>trades.filter(closed).map(t=>{const selected=Array.isArray(t.confirmations)?t.confirmations:[];const total=confirmations.length;return {...t,score:total?selected.filter(x=>confirmations.some(c=>c.name===x)).length/total*100:null}}),[trades,confirmations]);
  const buckets=useMemo(()=>[{label:'۰ تا ۲۵٪',min:0,max:25},{label:'۲۵ تا ۵۰٪',min:25,max:50},{label:'۵۰ تا ۷۵٪',min:50,max:75},{label:'۷۵ تا ۱۰۰٪',min:75,max:100.0001}].map(g=>{const rows=data.filter(t=>t.score!==null&&t.score>=g.min&&t.score<g.max);const wins=rows.filter(t=>t.result==='win').length;const net=rows.reduce((s,t)=>s+Number(t.realizedR||0),0);return {...g,count:rows.length,rate:rows.length?wins/rows.length*100:0,net}}),[data]);
  const byStrategy=useMemo(()=>{const map=new Map();for(const t of data){const k=t.strategy||'بدون استراتژی';const x=map.get(k)||{name:k,count:0,net:0,wins:0};x.count++;x.net+=Number(t.realizedR||0);if(t.result==='win')x.wins++;map.set(k,x)}return [...map.values()].map(x=>({...x,rate:x.count?x.wins/x.count*100:0})).sort((a,b)=>b.net-a.net)},[data]);
@@ -82,6 +91,29 @@ export default function TradingTools({trades=[],setups=[]}){
      </div>)}
     </div>
     <div className="mt-3 text-[10px] leading-5 text-zinc-600">درصدهای برداشت شما ۳۵٪ + ۴۰٪ + ۲۰٪ است؛ پس از سه مرحله، ۵٪ از حجم اولیه باز می‌ماند. لوریج مؤثر حساب با سودهای نگه‌داشته‌شده یا برداشت‌شده فرق می‌کند؛ لوریج تنظیم‌شده صرافی با بستن بخشی از پوزیشن عوض نمی‌شود. لیکوییدیشن با مدل ساده قرارداد خطی و مارجین ایزوله، بر اساس نرخ نگهداری واردشده تخمین زده می‌شود؛ کارمزد، funding، tier مارجین، حالت کراس و قوانین بروکر می‌توانند قیمت واقعی را تغییر دهند. مبلغ‌ها با فرض حساب دلاری و قبل از هزینه‌ها هستند.</div>
+   </div>
+  </Panel>
+  <Panel title="پلن برداشت RR2 و ادامه تا RR4" sub="مدل فرضی موردنظر تو: برداشت ۳۵٪ از کل موجودی در RR2، باقی ماندن ۶۵٪ مارجین و محاسبه حجم اسمی جدید با لوریج انتخابی." icon={TrendingUp}>
+   <div className="mb-4 rounded-xl border border-orange-500/15 bg-orange-500/[.04] p-3 text-[11px] leading-6 text-zinc-400">این بخش دقیقاً سناریوی مدنظر تو را شبیه‌سازی می‌کند: در RR2، ۳۵٪ از مجموع مارجین اولیه و سود مرحله اول خارج می‌شود؛ سپس فرض می‌کنیم با تغییر لوریج، حجم اسمی پوزیشن باقی‌مانده نیز متناسب با آن دوباره تنظیم می‌شود. این افزایش حجم با تغییر ساده اهرم در همه صرافی‌ها خودکار اتفاق نمی‌افتد.</div>
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><div className="text-[10px] text-zinc-500">سود اولیه در RR2</div><strong className="mt-2 block text-xl text-emerald-400" dir="ltr">{valid?'+'+fmt(riskCash*2):'—'}</strong></div>
+    <div className="rounded-xl border border-orange-500/20 bg-orange-500/[.05] p-3"><div className="text-[10px] text-orange-300">برداشت نقدی در RR2 (۳۵٪)</div><strong className="mt-2 block text-xl text-orange-300" dir="ltr">{valid?fmt(rr2WithdrawAmount):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">شامل مارجین آزادشده + سود قطعی</span></div>
+    <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><div className="text-[10px] text-zinc-500">مارجین باقی‌مانده (۶۵٪)</div><strong className="mt-2 block text-xl" dir="ltr">{valid?fmt(rr2RemainingMargin):'—'}</strong></div>
+    <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><div className="text-[10px] text-zinc-500">قیمت RR4</div><strong className="mt-2 block text-xl" dir="ltr">{valid?fmt(entryPrice+(direction==='long'?1:-1)*distance*4):'—'}</strong></div>
+   </div>
+   <div className="mt-4 grid gap-4 sm:grid-cols-2">
+    <Field label="لوریج جدید بعد از RR2" value={recoveryLeverage} onChange={setRecoveryLeverage} step="0.1"/>
+    <Field label="سود هدف از RR2 تا RR4" value={recoveryTargetProfit} onChange={setRecoveryTargetProfit} step="1"/>
+   </div>
+   <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="rounded-xl border border-orange-500/20 bg-orange-500/[.05] p-4"><div className="text-xs text-orange-300">حجم اسمی فرضی پس از تنظیم مجدد</div><strong className="mt-2 block text-2xl text-orange-300" dir="ltr">{valid&&recoveryLev>0?fmt(recoveryNotional):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">مارجین باقی‌مانده × لوریج جدید</span></div>
+    <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[.04] p-4"><div className="text-xs text-emerald-300">سود محاسباتی از RR2 تا RR4</div><strong className="mt-2 block text-2xl text-emerald-400" dir="ltr">{valid&&recoveryLev>0?'+'+fmt(recoveryProfit):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">فقط سود مرحله دوم</span></div>
+    <div className="rounded-xl border border-white/[.06] bg-white/[.025] p-4"><div className="text-xs text-zinc-400">سود کل دو مرحله، بدون برداشت قبلی</div><strong className="mt-2 block text-2xl" dir="ltr">{valid&&recoveryLev>0?'+'+fmt(recoveryTotalProfit):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-500">سود تحقق‌یافته RR2 + سود مرحله دوم</span></div>
+   </div>
+   <div className="mt-4 rounded-xl border border-white/[.06] bg-black/10 p-4">
+    <div className="text-xs text-zinc-400">لوریج لازم برای رسیدن به سود هدف انتخابی</div>
+    <strong className="mt-2 block text-2xl font-black text-orange-300" dir="ltr">{valid&&recoveryRequiredLeverage>0?fmt(recoveryRequiredLeverage)+'x':'—'}</strong>
+    <p className="mt-2 text-[10px] leading-5 text-zinc-500">با فرض اینکه حجم اسمی جدید برابر مارجین باقی‌مانده ضربدر لوریج جدید شود. در مثال ۲۰۰۰ دلار مارجین، ریسک ۱٪ و فاصله استاپ ۱۰٪، مارجین محاسباتی اولیه ۲۰۰۰ دلار نیست مگر ورودی‌ها طوری تنظیم شوند که همین مقدار حاصل شود.</p>
    </div>
   </Panel>
   <Panel title="Setup Score و کیفیت تأییدیه‌ها" sub="امتیاز هر معامله از نسبت تأییدیه‌های انتخاب‌شده به کل تأییدیه‌های فعال فعلی محاسبه می‌شود." icon={Target}>
