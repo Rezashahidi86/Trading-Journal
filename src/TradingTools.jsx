@@ -7,7 +7,7 @@ const Panel=({title,sub,icon:Icon,children})=><section className="panel min-w-0 
 const Field=({label,value,onChange,step='any'})=><label className="block space-y-2"><span className="text-xs font-semibold text-zinc-400">{label}</span><input className="field" type="number" min="0" step={step} value={value} onChange={e=>onChange(e.target.value)}/></label>;
 
 export default function TradingTools({trades=[],setups=[]}){
- const [balance,setBalance]=useState('1000'),[risk,setRisk]=useState('1'),[leverage,setLeverage]=useState('10'),[entry,setEntry]=useState('1.0850'),[stop,setStop]=useState('1.0800'),[direction,setDirection]=useState('long');
+ const [balance,setBalance]=useState('1000'),[risk,setRisk]=useState('1'),[leverage,setLeverage]=useState('10'),[entry,setEntry]=useState('1.0850'),[stop,setStop]=useState('1.0800'),[direction,setDirection]=useState('long'),[maintenanceRate,setMaintenanceRate]=useState('0.5'),[profitTreatment,setProfitTreatment]=useState('keep'),[profitToMargin,setProfitToMargin]=useState('0');
  const confirmations=useMemo(()=>setups.filter(s=>s.category==='confirmation'&&s.active!==false),[setups]);
  const entryPrice=Number(entry),stopPrice=Number(stop),lev=Number(leverage);
  const distance=Math.abs(entryPrice-stopPrice);
@@ -16,7 +16,7 @@ export default function TradingTools({trades=[],setups=[]}){
  const marginRequired=stopPercent>0&&lev>0?riskCash/(lev*(stopPercent/100)):0;
  const notionalSize=marginRequired*lev;
  const stopSideValid=direction==='long'?stopPrice<entryPrice:stopPrice>entryPrice;
- const valid=[balance,risk,leverage,entry,stop].every(x=>x!==''&&Number.isFinite(Number(x)))&&Number(balance)>0&&Number(risk)>0&&Number(risk)<=100&&lev>0&&entryPrice>0&&stopPrice>0&&distance>0&&stopSideValid;
+ const valid=[balance,risk,leverage,entry,stop].every(x=>x!==''&&Number.isFinite(Number(x)))&&Number(balance)>0&&Number(risk)>0&&Number(risk)<=100&&lev>0&&entryPrice>0&&stopPrice>0&&distance>0&&stopSideValid&&Number(maintenanceRate)>=0&&Number(maintenanceRate)<100&&Number(profitToMargin)>=0&&Number(profitToMargin)<=100;
  const targetPlan=[{rr:2,close:35},{rr:5,close:40},{rr:10,close:20}];
  let closedPercent=0;
  const targets=targetPlan.map((x,index)=>{
@@ -26,7 +26,7 @@ export default function TradingTools({trades=[],setups=[]}){
   const trancheProfit=riskCash*x.rr*x.close/100;
   const cumulativeMargin=marginRequired*closedPercent/100;
   const cumulativeProfit=targetPlan.slice(0,index+1).reduce((sum,p)=>sum+riskCash*p.rr*p.close/100,0);
-  return {...x,targetPrice,targetDistancePercent:stopPercent*x.rr,trancheMargin,trancheProfit,trancheTotal:trancheMargin+trancheProfit,cumulativeClose:closedPercent,cumulativeMargin,cumulativeProfit,cumulativeTotal:cumulativeMargin+cumulativeProfit};
+  const remainingFraction=Math.max(0,1-closedPercent/100);const remainingNotional=notionalSize*remainingFraction;const remainingMargin=marginRequired*remainingFraction;const addedMargin=cumulativeProfit*Number(profitToMargin)/100;const isolatedMargin=remainingMargin+addedMargin;const maintenance=Number(maintenanceRate)/100;const liquidationRatio=remainingNotional>0?isolatedMargin/remainingNotional:0;const liquidationPrice=direction==='long'?entryPrice*(1-liquidationRatio+maintenance):entryPrice*(1+liquidationRatio-maintenance);const markPrice=targetPrice;const liquidationDistance=markPrice>0?(direction==='long'?(markPrice-liquidationPrice)/markPrice*100:(liquidationPrice-markPrice)/markPrice*100):0;const remainingStopLoss=riskCash*remainingFraction;const netIfStop=cumulativeProfit-remainingStopLoss;const accountEquity=Number(balance)+(profitTreatment==='keep'?cumulativeProfit:0);const effectiveAccountLeverage=accountEquity>0?remainingNotional/accountEquity:0;const effectiveIsolatedLeverage=isolatedMargin>0?remainingNotional/isolatedMargin:0;return {...x,targetPrice,targetDistancePercent:stopPercent*x.rr,trancheMargin,trancheProfit,trancheTotal:trancheMargin+trancheProfit,cumulativeClose:closedPercent,cumulativeMargin,cumulativeProfit,cumulativeTotal:cumulativeMargin+cumulativeProfit,remainingFraction,remainingNotional,remainingMargin,addedMargin,isolatedMargin,liquidationPrice,liquidationDistance,remainingStopLoss,netIfStop,effectiveAccountLeverage,effectiveIsolatedLeverage,accountEquity};
  });
  const data=useMemo(()=>trades.filter(closed).map(t=>{const selected=Array.isArray(t.confirmations)?t.confirmations:[];const total=confirmations.length;return {...t,score:total?selected.filter(x=>confirmations.some(c=>c.name===x)).length/total*100:null}}),[trades,confirmations]);
  const buckets=useMemo(()=>[{label:'۰ تا ۲۵٪',min:0,max:25},{label:'۲۵ تا ۵۰٪',min:25,max:50},{label:'۵۰ تا ۷۵٪',min:50,max:75},{label:'۷۵ تا ۱۰۰٪',min:75,max:100.0001}].map(g=>{const rows=data.filter(t=>t.score!==null&&t.score>=g.min&&t.score<g.max);const wins=rows.filter(t=>t.result==='win').length;const net=rows.reduce((s,t)=>s+Number(t.realizedR||0),0);return {...g,count:rows.length,rate:rows.length?wins/rows.length*100:0,net}}),[data]);
@@ -40,7 +40,10 @@ export default function TradingTools({trades=[],setups=[]}){
     <Field label="لوریج" value={leverage} onChange={setLeverage} step="1"/>
     <Field label="قیمت ورود" value={entry} onChange={setEntry}/>
     <Field label="قیمت حد ضرر" value={stop} onChange={setStop}/>
+    <Field label="نرخ مارجین نگهداری (٪)" value={maintenanceRate} onChange={setMaintenanceRate} step="0.1"/>
     <label className="block space-y-2"><span className="text-xs font-semibold text-zinc-400">جهت معامله</span><select className="field" value={direction} onChange={e=>setDirection(e.target.value)}><option value="long">لانگ (Buy)</option><option value="short">شورت (Sell)</option></select></label>
+    <label className="block space-y-2"><span className="text-xs font-semibold text-zinc-400">سود سیو‌شده را چه می‌کنی؟</span><select className="field" value={profitTreatment} onChange={e=>setProfitTreatment(e.target.value)}><option value="keep">داخل حساب نگه می‌دارم</option><option value="withdraw">از حساب برداشت می‌کنم</option></select></label>
+    <Field label="درصد سودی که به مارجین باقی‌مانده اضافه می‌کنی" value={profitToMargin} onChange={setProfitToMargin} step="1"/>
    </div>
    <div className="mt-4 rounded-xl border border-orange-500/15 bg-orange-500/[.04] p-3 text-[11px] leading-6 text-zinc-400"><Info className="mb-1 inline text-orange-400" size={14}/> درصد فاصله استاپ خودکار محاسبه می‌شود. برای لانگ، استاپ باید پایین‌تر از ورود باشد؛ برای شورت، بالاتر از ورود.</div>
    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -65,9 +68,18 @@ export default function TradingTools({trades=[],setups=[]}){
        <div className="flex min-w-0 flex-col items-start rounded-lg border border-white/[.05] bg-black/10 p-3"><span className="block text-[10px] text-zinc-500">مبلغ قابل برداشت این مرحله</span><strong className="mt-2 block text-lg font-black text-orange-300" dir="ltr">{valid?fmt(t.trancheTotal):'—'}</strong></div>
       </div>
       <div className="mt-3 border-t border-white/[.06] pt-3 text-[11px] text-zinc-500">تا این هدف در مجموع: سود <b className="text-emerald-400" dir="ltr">{valid?'+'+fmt(t.cumulativeProfit):'—'}</b> · مارجین آزادشده <b dir="ltr">{valid?fmt(t.cumulativeMargin):'—'}</b> · مجموع قابل برداشت <b className="text-orange-300" dir="ltr">{valid?fmt(t.cumulativeTotal):'—'}</b></div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+       <div className="rounded-lg border border-white/[.06] bg-black/10 p-3"><div className="text-[10px] text-zinc-500">حجم باقی‌مانده</div><strong className="mt-2 block text-base" dir="ltr">{valid?fmt(t.remainingNotional):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-600">{valid?fmt(t.remainingFraction*100)+'٪ از حجم اولیه':'—'}</span></div>
+       <div className="rounded-lg border border-white/[.06] bg-black/10 p-3"><div className="text-[10px] text-zinc-500">لوریج مؤثر نسبت به موجودی حساب</div><strong className="mt-2 block text-base text-orange-300" dir="ltr">{valid?fmt(t.effectiveAccountLeverage)+'x':'—'}</strong><span className="mt-1 block text-[10px] text-zinc-600">لوریج تنظیم‌شده صرافی تغییر نمی‌کند.</span></div>
+       <div className="rounded-lg border border-white/[.06] bg-black/10 p-3"><div className="text-[10px] text-zinc-500">لوریج مؤثر روی مارجین ایزوله</div><strong className="mt-2 block text-base" dir="ltr">{valid?fmt(t.effectiveIsolatedLeverage)+'x':'—'}</strong></div>
+       <div className="rounded-lg border border-red-500/15 bg-red-500/[.035] p-3"><div className="text-[10px] text-red-300">ضرر باقی‌مانده تا استاپ اولیه</div><strong className="mt-2 block text-base text-red-400" dir="ltr">{valid?'−'+fmt(t.remainingStopLoss):'—'}</strong></div>
+       <div className="rounded-lg border border-white/[.06] bg-black/10 p-3"><div className="text-[10px] text-zinc-500">نتیجه خالص اگر باقی‌مانده به استاپ بخورد</div><strong className={'mt-2 block text-base '+(t.netIfStop>=0?'text-emerald-400':'text-red-400')} dir="ltr">{valid?(t.netIfStop>0?'+':'')+fmt(t.netIfStop):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-600">سودهای قبلی سیو‌شده منهای ضرر بخش باز</span></div>
+       <div className="rounded-lg border border-amber-500/15 bg-amber-500/[.035] p-3"><div className="text-[10px] text-amber-300">قیمت لیکویید تقریبی</div><strong className="mt-2 block text-base text-amber-300" dir="ltr">{valid&&t.liquidationPrice>0?fmt(t.liquidationPrice):'محاسبه‌پذیر نیست'}</strong><span className="mt-1 block text-[10px] text-zinc-600">فاصله از قیمت هدف: {valid&&t.liquidationPrice>0?fmt(t.liquidationDistance)+'٪':'—'}</span></div>
+      </div>
+      <div className="mt-3 rounded-lg border border-white/[.05] bg-white/[.015] p-3 text-[10px] leading-5 text-zinc-500">مارجین باقی‌مانده: <b dir="ltr">{valid?fmt(t.remainingMargin):'—'}</b> · سود افزوده‌شده به مارجین: <b dir="ltr">{valid?fmt(t.addedMargin):'—'}</b> · مارجین ایزوله فرضی: <b dir="ltr">{valid?fmt(t.isolatedMargin):'—'}</b></div>
      </div>)}
     </div>
-    <div className="mt-3 text-[10px] leading-5 text-zinc-600">درصدهای برداشت شما ۳۵٪ + ۴۰٪ + ۲۰٪ است؛ پس از سه مرحله، ۵٪ از حجم اولیه باز می‌ماند. مبلغ‌ها با فرض اینکه ارز حساب شما دلار است نمایش داده می‌شوند. سایز اسمی، مارجین و برداشت نهایی ممکن است با مشخصات قرارداد بروکر تفاوت داشته باشد.</div>
+    <div className="mt-3 text-[10px] leading-5 text-zinc-600">درصدهای برداشت شما ۳۵٪ + ۴۰٪ + ۲۰٪ است؛ پس از سه مرحله، ۵٪ از حجم اولیه باز می‌ماند. لوریج مؤثر حساب با سودهای نگه‌داشته‌شده یا برداشت‌شده فرق می‌کند؛ لوریج تنظیم‌شده صرافی با بستن بخشی از پوزیشن عوض نمی‌شود. لیکوییدیشن با مدل ساده قرارداد خطی و مارجین ایزوله، بر اساس نرخ نگهداری واردشده تخمین زده می‌شود؛ کارمزد، funding، tier مارجین، حالت کراس و قوانین بروکر می‌توانند قیمت واقعی را تغییر دهند. مبلغ‌ها با فرض حساب دلاری و قبل از هزینه‌ها هستند.</div>
    </div>
   </Panel>
   <Panel title="Setup Score و کیفیت تأییدیه‌ها" sub="امتیاز هر معامله از نسبت تأییدیه‌های انتخاب‌شده به کل تأییدیه‌های فعال فعلی محاسبه می‌شود." icon={Target}>
