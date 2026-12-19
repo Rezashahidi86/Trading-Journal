@@ -58,11 +58,11 @@ export default function TradingTools({trades=[],setups=[]}){
     <div className="space-y-3">
      {targets.map(t=><div key={t.rr} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-bold text-orange-300">هدف RR {t.rr}</div><div className="text-xs text-zinc-400">بستن {t.close}٪ پوزیشن اولیه · مجموع بسته‌شده {t.cumulativeClose}٪</div></div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-       <div><div className="text-[10px] text-zinc-500">قیمت هدف</div><div className="mt-1 text-lg font-bold" dir="ltr">{valid?fmt(t.targetPrice):'—'}</div><div className="text-[10px] text-zinc-600">فاصله از ورود: {valid?fmt(t.targetDistancePercent)+'%':'—'}</div></div>
-       <div><div className="text-[10px] text-zinc-500">سود این مرحله</div><div className="mt-1 text-lg font-bold text-emerald-400" dir="ltr">{valid?'+'+fmt(t.trancheProfit):'—'}</div></div>
-       <div><div className="text-[10px] text-zinc-500">مارجین آزادشده</div><div className="mt-1 text-lg font-bold" dir="ltr">{valid?fmt(t.trancheMargin):'—'}</div></div>
-       <div><div className="text-[10px] text-zinc-500">مبلغ قابل برداشت این مرحله</div><div className="mt-1 text-lg font-black text-orange-300" dir="ltr">{valid?fmt(t.trancheTotal):'—'}</div></div>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+       <div className="flex min-w-0 flex-col items-start rounded-lg border border-white/[.05] bg-black/10 p-3"><span className="block text-[10px] text-zinc-500">قیمت هدف</span><strong className="mt-2 block text-lg font-bold" dir="ltr">{valid?fmt(t.targetPrice):'—'}</strong><span className="mt-1 block text-[10px] text-zinc-600">فاصله از ورود: {valid?fmt(t.targetDistancePercent)+'%':'—'}</span></div>
+       <div className="flex min-w-0 flex-col items-start rounded-lg border border-white/[.05] bg-black/10 p-3"><span className="block text-[10px] text-zinc-500">سود این مرحله</span><strong className="mt-2 block text-lg font-bold text-emerald-400" dir="ltr">{valid?'+'+fmt(t.trancheProfit):'—'}</strong></div>
+       <div className="flex min-w-0 flex-col items-start rounded-lg border border-white/[.05] bg-black/10 p-3"><span className="block text-[10px] text-zinc-500">مارجین آزادشده</span><strong className="mt-2 block text-lg font-bold" dir="ltr">{valid?fmt(t.trancheMargin):'—'}</strong></div>
+       <div className="flex min-w-0 flex-col items-start rounded-lg border border-white/[.05] bg-black/10 p-3"><span className="block text-[10px] text-zinc-500">مبلغ قابل برداشت این مرحله</span><strong className="mt-2 block text-lg font-black text-orange-300" dir="ltr">{valid?fmt(t.trancheTotal):'—'}</strong></div>
       </div>
       <div className="mt-3 border-t border-white/[.06] pt-3 text-[11px] text-zinc-500">تا این هدف در مجموع: سود <b className="text-emerald-400" dir="ltr">{valid?'+'+fmt(t.cumulativeProfit):'—'}</b> · مارجین آزادشده <b dir="ltr">{valid?fmt(t.cumulativeMargin):'—'}</b> · مجموع قابل برداشت <b className="text-orange-300" dir="ltr">{valid?fmt(t.cumulativeTotal):'—'}</b></div>
      </div>)}
