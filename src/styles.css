@@ -1,9 +1,9 @@
-@import url('https://cdn.jsdelivr.net/gh/fafont/cdn/IRANSans/IRANSans.css');
+@font-face{font-family:'Iranian Sans';src:url('/fonts/Iranian%20Sans.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap;}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root{font-family:IRANSans,Tahoma,sans-serif;color:#f4f1ed;background:#090b0e;font-synthesis:none}
-*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 82% -15%,rgba(142,47,19,.17),transparent 38%),#090b0e}button,input,select,textarea{font:inherit}button{cursor:pointer}::selection{background:#ff713d55}
+:root{font-family:'Iranian Sans',Tahoma,sans-serif;color:#f4f1ed;background:#090b0e;font-synthesis:none}
+*{box-sizing:border-box}html,body,#root{font-family:'Iranian Sans',Tahoma,sans-serif}body,button,input,select,textarea{font-family:'Iranian Sans',Tahoma,sans-serif}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 82% -15%,rgba(142,47,19,.17),transparent 38%),#090b0e}button,input,select,textarea{font:inherit}button{cursor:pointer}::selection{background:#ff713d55}
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#30343b;border-radius:20px}
 .panel{background:linear-gradient(145deg,rgba(24,27,32,.96),rgba(15,17,21,.98));border:1px solid #292d34;border-radius:18px;box-shadow:0 12px 40px #00000018}
 .field{width:100%;background:#0d1014;border:1px solid #30343b;border-radius:10px;padding:11px 13px;color:#f4f1ed;outline:none;transition:.2s}
