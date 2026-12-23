@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/fafont/cdn/IRANSans/IRANSans.css');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root{font-family:Vazirmatn,Tahoma,sans-serif;color:#f4f1ed;background:#090b0e;font-synthesis:none}
+:root{font-family:IRANSans,Tahoma,sans-serif;color:#f4f1ed;background:#090b0e;font-synthesis:none}
 *{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 82% -15%,rgba(142,47,19,.17),transparent 38%),#090b0e}button,input,select,textarea{font:inherit}button{cursor:pointer}::selection{background:#ff713d55}
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#30343b;border-radius:20px}
 .panel{background:linear-gradient(145deg,rgba(24,27,32,.96),rgba(15,17,21,.98));border:1px solid #292d34;border-radius:18px;box-shadow:0 12px 40px #00000018}
