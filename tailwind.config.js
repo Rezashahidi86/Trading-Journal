@@ -1,1 +1,1 @@
-export default { content:['./index.html','./src/**/*.{js,jsx}'], theme:{extend:{fontFamily:{sans:['Vazirmatn','Tahoma','sans-serif'],display:['Vazirmatn','sans-serif']},colors:{phoenix:{orange:'#ff6b35',gold:'#ffb45c',red:'#e94435'}}}}, plugins:[] };
+export default { content:['./index.html','./src/**/*.{js,jsx}'], theme:{extend:{fontFamily:{sans:['IRANSans','Tahoma','sans-serif'],display:['IRANSans','Tahoma','sans-serif']},colors:{phoenix:{orange:'#ff6b35',gold:'#ffb45c',red:'#e94435'}}}}, plugins:[] };
